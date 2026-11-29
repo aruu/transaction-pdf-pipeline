@@ -90,7 +90,7 @@ def make_pages(
                 "2024-01-01,PAYMENT THANK YOU/PAIEMENT MERCI,-100.00\n"
                 "2024-01-01,Merchant,1.99\n"
             ),
-            id="base-case",
+            id="payments-and-charges",
         ),
         pytest.param(
             "January 15, 2024",
@@ -167,7 +167,7 @@ def make_pages(
                 "2024-01-01,Mercha nt,1.99\n"
                 "2024-01-02,Merc hant 2 NAME,2.99\n"
             ),
-            id="extra-spaces",
+            id="irregular-spacing-description",
         ),
         pytest.param(
             "January 15, 2024",
