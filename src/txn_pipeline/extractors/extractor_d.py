@@ -12,26 +12,47 @@ from txn_pipeline.extractors.base import (
 
 
 def parse_table_d(tabletext: str) -> pd.DataFrame:
-    mode = "payments"
-
     # Split the input text into lines - these can be treated as input into a state machine
     lines = tabletext.splitlines()
+
+    # Determine whether this is a payments table or a charges and credits table
+    if lines[5] == "Spend Categories":
+        mode = "charges_and_credits"
+    else:
+        mode = "payments"
+
+    # Skip the header lines but ensure they are the expected ones
+    if mode == "payments":
+        if lines[0:6] != [
+            "Trans",
+            "date",
+            "Post",
+            "date",
+            "Description",
+            "Amount($)",
+        ]:
+            raise ValueError("Unexpected header for payments table: " + str(lines[0:6]))
+        lines = lines[6:]
+    elif mode == "charges_and_credits":
+        if lines[0:7] != [
+            "Trans",
+            "date",
+            "Post",
+            "date",
+            "Description",
+            "Spend Categories",
+            "Amount($)",
+        ] or not re.match(r"^Card number \d\d\d\d XXXX XXXX \d\d\d\d$", lines[7]):
+            raise ValueError(
+                "Unexpected header for charges and credits table: " + str(lines[0:8])
+            )
+        lines = lines[8:]
 
     transactions = []
     initial_state = "transaction_date"
 
     buffer = {}
     state = initial_state
-
-    # Skip the header lines
-    lines = lines[5:]
-    # Sometimes there is an additional header line
-    # This indicates we are parsing a charges and credits table
-    if lines[0] == "Spend Categories":
-        mode = "charges_and_credits"
-        lines = lines[3:]
-    else:
-        lines.pop(0)
 
     # State machine like processing
     while lines:
@@ -86,6 +107,10 @@ def parse_table_d(tabletext: str) -> pd.DataFrame:
                 state = initial_state
                 lines.pop(0)
 
+    # Raise an error if the state is not initial_state
+    if state != initial_state:
+        raise ValueError(f"Unexpected end of table - state: {state}")
+
     return pd.DataFrame(transactions)
 
 
@@ -93,24 +118,28 @@ def process_transactions_d(
     transactions: pd.DataFrame,
     statement_date: datetime,
 ) -> pd.DataFrame:
-    transactions["description"] = transactions["description"]
-    transactions["amount"] = transactions["amount"].str.replace(",", "")
-
-    # Determine the year from the statement date
-    transactions["transaction_date_year"] = statement_date.year
-    if statement_date.month == 1:
-        transactions.loc[
-            transactions["transaction_date"].apply(lambda x: "Dec" in x),
-            "transaction_date_year",
-        ] -= 1
-
-    transactions["transaction_date"] = pd.to_datetime(
-        transactions["transaction_date"]
-        + " "
-        + transactions["transaction_date_year"].astype(str),
-        format="%b %d %Y",
+    return transactions.rename(
+        columns={
+            "amount": "amount_raw",
+            "transaction_date": "transaction_date_raw",
+        }
+    ).assign(
+        # remove thousands separators
+        amount=lambda df: df["amount_raw"].str.replace(",", ""),
+        # January statements can include December transactions from the previous year
+        transaction_year=lambda df: df["transaction_date_raw"].map(
+            lambda x: (
+                statement_date.year - 1
+                if statement_date.month == 1 and "Dec" in str(x)
+                else statement_date.year
+            )
+        ),
+        # build a single datetime column using the inferred transaction year
+        transaction_date=lambda df: pd.to_datetime(
+            df["transaction_date_raw"] + ", " + df["transaction_year"].astype(str),
+            format="%b %d, %Y",
+        ),
     )
-    return transactions
 
 
 extract_transactions_d = construct_extract_transactions(
@@ -118,7 +147,7 @@ extract_transactions_d = construct_extract_transactions(
         "Your account at a glance": PageType.SUMMARY,
         "Trans\ndate\nPost\ndate\nDescription\n": PageType.TRANSACTIONS,
     },
-    statement_date_regex="Statement Date\n(.*)\n",
+    statement_date_regex=".* statement period\n.* to (.*)\n",
     statement_date_format="%B %d, %Y",
     table_regex=r"(Trans\ndate\n[\s\S]*?\.\d\d\n)(?=Total|If you find an error or irregularity)",
     parse_table=parse_table_d,

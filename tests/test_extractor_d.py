@@ -2,7 +2,10 @@ import inspect
 
 import pytest
 
-from txn_pipeline.extractors.extractor_d import extract_transactions_d
+from txn_pipeline.extractors.extractor_d import (
+    extract_transactions_d,
+    parse_table_d,
+)
 
 
 def make_pages(
@@ -14,8 +17,8 @@ def make_pages(
     pages = [
         inspect.cleandoc("""
             Your account at a glance
-            Statement Date
-            {statement_date}
+            Month statement period
+            Month DD, YYYY to {statement_date}
             Page 1 of n
         """).format(statement_date=statement_date)
     ]
@@ -43,13 +46,13 @@ def make_pages(
             Description
             Spend Categories
             Amount($)
-            Card number XXXX XXXX XXXX XXXX
+            Card number 0000 XXXX XXXX 0000
             {charges_body}
         """).format(charges_body=charges_body)
         if charges_page_2_body:
             transactions += "\nIf you find an error or irregularity"
         else:
-            transactions += "\nTotal for XXXX XXXX XXXX XXXX\n$0.00"
+            transactions += "\nTotal for 0000 XXXX XXXX 0000\n$0.00"
     pages.append(transactions)
     if charges_page_2_body:
         pages.append(
@@ -62,9 +65,9 @@ def make_pages(
                 Description
                 Spend Categories
                 Amount($)
-                Card number XXXX XXXX XXXX XXXX
+                Card number 0000 XXXX XXXX 0000
                 {charges_page_2_body}
-                Total for XXXX XXXX XXXX XXXX
+                Total for 0000 XXXX XXXX 0000
                 $0.00
             """).format(charges_page_2_body=charges_page_2_body)
         )
@@ -201,6 +204,22 @@ def make_pages(
             "transaction_date,description,amount\n2024-01-01,Merchant,1.99\n",
             id="q-symbol-description-inline-with-posting-date",
         ),
+        pytest.param(
+            "January 15, 2024",
+            "",
+            "Jan 01\nJan 01 \u00dd Restaurant\nRestaurants\n1.99",
+            "",
+            "transaction_date,description,amount\n2024-01-01,Restaurant,1.99\n",
+            id="unicode-y-symbol-description-inline-with-posting-date",
+        ),
+        pytest.param(
+            "January 15, 2024",
+            "",
+            "Jan 01\nJan 01 Ý Restaurant\nRestaurants\n1.99",
+            "",
+            "transaction_date,description,amount\n2024-01-01,Restaurant,1.99\n",
+            id="y-symbol-description-inline-with-posting-date",
+        ),
     ],
 )
 def test_extract_transactions_d(
@@ -221,3 +240,70 @@ def test_extract_transactions_d(
         ).to_csv(index=False)
         == expected_output
     )
+
+
+@pytest.mark.parametrize(
+    "table_text, expected_exception_message",
+    [
+        pytest.param(
+            inspect.cleandoc("""
+                Trans
+                date
+                Wrong
+                date
+                Description
+                Amount($)
+            """),
+            "Unexpected header for payments table",
+            id="invalid-payments-header",
+        ),
+        pytest.param(
+            inspect.cleandoc("""
+                Trans
+                date
+                Post
+                date
+                Description
+                Spend Categories
+                Wrong
+                Card number 0000 XXXX XXXX 0000
+            """),
+            "Unexpected header for charges and credits table",
+            id="invalid-charges-header",
+        ),
+        pytest.param(
+            inspect.cleandoc("""
+                Trans
+                date
+                Post
+                date
+                Description
+                Spend Categories
+                Amount($)
+                Card number invalid
+            """),
+            "Unexpected header for charges and credits table",
+            id="invalid-charges-header-card-number",
+        ),
+        pytest.param(
+            inspect.cleandoc("""
+                Trans
+                date
+                Post
+                date
+                Description
+                Amount($)
+                Jan 01
+                Jan 01
+            """),
+            "Unexpected end of table - state: description",
+            id="incomplete-table",
+        ),
+    ],
+)
+def test_parse_table_d_exceptions(
+    table_text: str,
+    expected_exception_message: str,
+):
+    with pytest.raises(ValueError, match=expected_exception_message):
+        parse_table_d(table_text)
