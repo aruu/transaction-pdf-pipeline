@@ -1,7 +1,7 @@
 [project]
 name = "transaction-pdf-pipeline"
 version = "0.0.1"
-description = "Add your description here"
+description = "Data pipeline for transactions from PDF statements"
 readme = "README.md"
 authors = [
     { name = "Kevin Thai", email = "kvn.thai@gmail.com" }
