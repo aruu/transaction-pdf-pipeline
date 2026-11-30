@@ -113,7 +113,7 @@ extract_transactions_c = construct_extract_transactions(
     },
     statement_date_regex="Statement date\n(.*)\n",
     statement_date_format="%b. %d, %Y",
-    table_regex=r"(TRANS\nDATE\n(?s:.)*?)(?:\(continued on next page\)|Subtotal for )",
+    table_regex=r"(TRANS\nDATE\n[\s\S]*?)(?:\(continued on next page\)|Subtotal for )",
     parse_table=parse_table_c,
     process_transactions=process_transactions_c,
 )

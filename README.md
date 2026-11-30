@@ -2,7 +2,7 @@
 
 ## Philosophy
 
-The goal of this project is first of all to be a place to practice and learn how to use technologies. This means some things may be designed poorly, which is fine as the point is to go through the exercise, not reach the end goal as quickly as possible (thus development on this may go very slowly). As well, some things may be solved in a roundabout convoluted way or be overkill - again the main goal is to create scenarios to practice skills, not maximize efficiency. AI is used in an assistive way but every line is reviewed and considered, and only added if it fits the design in mind - no pattern or design decisions are left up to AI to decide.
+The goal of this project is first of all to be a place to practice and learn how to use technologies. This means some things may be designed poorly, which is fine as the point is to go through the exercise, not reach the end goal as quickly as possible (thus development on this may go very slowly). As well, some things may be solved in a roundabout convoluted way or be overkill - again the main goal is to create scenarios to practice skills, not maximize efficiency. AI is used in an assistive way but every line is reviewed and considered, and only added if it fits the design in mind - no pattern or design decisions are left up to AI to decide. Most core sections are hand-coded, with AI primarily used for repetitive changes with specific intended code in mind.
 
 With that said, let's get onto the project.
 
@@ -20,13 +20,18 @@ We assume that for closed accounts or historical data, past PDFs are easier to a
 
 ## Tests
 
-Installing with `pip install -e .` is currently required in order to run tests.
+Install the project and its development dependencies with `uv sync`, then run the
+tests with:
+
+```sh
+uv run pytest
+```
 
 ## TODO
 
 - [x] finalize extractor design
 - [x] make test case for extractor C
-- [ ] set up uv
+- [x] set up uv
 - [ ] set up opencode
 - [ ] migrate other extractors over
 - [ ] categorization
@@ -41,4 +46,4 @@ Installing with `pip install -e .` is currently required in order to run tests.
 - [ ] reducing logic into state machines
 - [ ] have a good input yaml format for state machines
 - [ ] test code coverage
-- [ ] swap to uv
+- [x] swap to uv
