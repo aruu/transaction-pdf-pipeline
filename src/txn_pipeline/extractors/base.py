@@ -113,7 +113,7 @@ def construct_extract_transactions(
 
     The returned function classifies pages, extracts and parses transaction
     tables, applies account-specific transaction processing, and returns the
-    transactions sorted by date.
+    transactions in the same order as the source document.
 
     Args:
         page_type_regexes (dict[str, PageType]): Dictionary of regex patterns for classifying pages.
