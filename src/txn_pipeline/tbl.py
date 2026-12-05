@@ -74,6 +74,10 @@ class Tbl(ABC):
         Returns None on success, raise an Exception otherwise.
         """
 
+    @abstractmethod
+    def _replace(self, df: pd.DataFrame) -> None:
+        """Replace all table data with the given DataFrame."""
+
     def _validate_df(self, df: pd.DataFrame) -> None:
         """
         Validate the given DataFrame against the schema of the table.
@@ -103,6 +107,11 @@ class Tbl(ABC):
         """
         self._validate_df(df)
         self._append(df)
+
+    def replace(self, df: pd.DataFrame) -> None:
+        """Validate and replace the table contents with a DataFrame."""
+        self._validate_df(df)
+        self._replace(df)
 
 
 class TblCsv(Tbl):
@@ -145,8 +154,10 @@ class TblCsv(Tbl):
         return pd.read_csv(self.output_path)
 
     def _append(self, df: pd.DataFrame) -> None:
-        with open(self.output_path, "a") as f:
-            f.write(df.to_csv(header=False, index=False))
+        df.to_csv(self.output_path, mode="a", header=False, index=False)
+
+    def _replace(self, df: pd.DataFrame) -> None:
+        df.to_csv(self.output_path, index=False)
 
 
 class TblGoogleSheets(Tbl):
@@ -195,3 +206,8 @@ class TblGoogleSheets(Tbl):
 
     def _append(self, df: pd.DataFrame) -> None:
         self.worksheet.append_rows(df.to_numpy().tolist())
+
+    def _replace(self, df: pd.DataFrame) -> None:
+        if self.worksheet.row_count > 1:
+            self.worksheet.delete_rows(2)
+        self._append(df)
