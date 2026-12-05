@@ -1,0 +1,120 @@
+"""Consolidate and categorize extracted transaction data."""
+
+import json
+import logging
+import os
+from io import StringIO
+from typing import Any
+
+import gspread
+import pandas as pd
+
+from txn_pipeline.config import get_config
+from txn_pipeline.const import EXTRACT_SCHEMA, TRANSFORM_SCHEMA
+from txn_pipeline.tbl import TblCsv, TblGoogleSheets
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+def consolidate(df_transaction_csvtexts: pd.DataFrame) -> pd.DataFrame:
+    """Consolidate transaction CSV text from each row into a single dataset."""
+    list_transaction_dfs = []
+    transaction_columns = TRANSFORM_SCHEMA[:-1]
+
+    for _, row in df_transaction_csvtexts.iterrows():
+        # The columns will be ["transaction_date", "description", "amount"]
+        # Match the dtype what was used in the extract pipeline to avoid dtype mismatch issues
+        df_transactions = pd.read_csv(
+            StringIO(row["transactions"]),
+            dtype={
+                "transaction_date": str,
+                "description": str,
+                "amount": "float64",
+            },
+        )
+        df_transactions["account"] = row["account"]
+        df_transactions["document"] = row["document"]
+        list_transaction_dfs.append(df_transactions[transaction_columns])
+
+    return pd.concat(list_transaction_dfs, ignore_index=True)
+
+
+def categorize(df_transactions: pd.DataFrame) -> pd.DataFrame:
+    """Categorize consolidated transactions."""
+    df_categorized = df_transactions.copy()
+    df_categorized["category"] = "Uncategorized"
+    return df_categorized
+
+
+def transform() -> None:
+    """Run the transaction transform pipeline."""
+    config = get_config()
+    tbl_extract_config: dict[str, Any] = config["extract"]
+    tbl_transform_config: dict[str, Any] = config["transform"]
+
+    if "google_sheets" in [
+        tbl_extract_config["db_type"],
+        tbl_transform_config["db_type"],
+    ]:
+        gspread_credentials = json.loads(os.environ[config["env_var_gspread_json"]])
+        gc = gspread.service_account_from_dict(gspread_credentials)
+
+    match tbl_extract_config["db_type"]:
+        case "csv":
+            tbl_extract = TblCsv(
+                tbl_extract_config,
+                schema=EXTRACT_SCHEMA,
+                default_output_dir=config["output_dir"],
+                default_output_file="extract.csv",
+            )
+        case "google_sheets":
+            tbl_extract = TblGoogleSheets(
+                tbl_extract_config,
+                schema=EXTRACT_SCHEMA,
+                gc=gc,  # pyright: ignore[reportPossiblyUnboundVariable]
+            )
+        case _:
+            raise ValueError(
+                f"Invalid db_type for 'extract': {tbl_extract_config['db_type']}. Must be 'csv' or 'google_sheets'."
+            )
+
+    match tbl_transform_config["db_type"]:
+        case "csv":
+            tbl_transform = TblCsv(
+                tbl_transform_config,
+                schema=TRANSFORM_SCHEMA,
+                default_output_dir=config["output_dir"],
+                default_output_file="transform.csv",
+            )
+        case "google_sheets":
+            tbl_transform = TblGoogleSheets(
+                tbl_transform_config,
+                schema=TRANSFORM_SCHEMA,
+                gc=gc,  # pyright: ignore[reportPossiblyUnboundVariable]
+            )
+        case _:
+            raise ValueError(
+                f"Invalid db_type for 'transform': {tbl_transform_config['db_type']}. Must be 'csv' or 'google_sheets'."
+            )
+
+    df_transformed_ids = tbl_transform.fetch_df()[
+        ["account", "document"]
+    ].drop_duplicates()
+    df_extracted_new = tbl_extract.fetch_df().merge(
+        df_transformed_ids,
+        on=["account", "document"],
+        how="left_anti",
+    )
+
+    if df_extracted_new.empty:
+        logger.info("No new documents to transform.")
+        return
+
+    df_transactions_consolidated = consolidate(df_extracted_new)
+    df_transactions_categorized = categorize(df_transactions_consolidated)
+    tbl_transform.append(df_transactions_categorized[TRANSFORM_SCHEMA])
+
+
+if __name__ == "__main__":
+    transform()
