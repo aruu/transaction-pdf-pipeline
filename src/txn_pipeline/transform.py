@@ -9,7 +9,7 @@ from typing import Any
 import gspread
 import pandas as pd
 
-from txn_pipeline.config import get_config
+from txn_pipeline.config import get_category_mapping, get_config
 from txn_pipeline.const import EXTRACT_SCHEMA, TRANSFORM_SCHEMA
 from txn_pipeline.tbl import TblCsv, TblGoogleSheets
 
@@ -40,10 +40,27 @@ def consolidate(df_transaction_csvtexts: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(list_transaction_dfs, ignore_index=True)
 
 
-def categorize(df_transactions: pd.DataFrame) -> pd.DataFrame:
+def categorize(
+    df_transactions: pd.DataFrame,
+    category_mapping: dict[str, str],
+) -> pd.DataFrame:
     """Categorize consolidated transactions."""
     df_categorized = df_transactions.copy()
-    df_categorized["category"] = "Uncategorized"
+    df_categorized["category"] = None
+
+    # Map according to patterns specified in the YAML config
+    for description_regex, category in category_mapping.items():
+        df_categorized.loc[
+            df_categorized["category"].isna()
+            & df_categorized["description"].str.contains(description_regex),
+            "category",
+        ] = category
+
+    # If still uncategorized, assign "Uncategorized"
+    df_categorized.loc[
+        df_categorized["category"].isna(),
+        "category",
+    ] = "Uncategorized"
     return df_categorized
 
 
@@ -112,7 +129,9 @@ def transform() -> None:
         return
 
     df_transactions_consolidated = consolidate(df_extracted_new)
-    df_transactions_categorized = categorize(df_transactions_consolidated)
+    df_transactions_categorized = categorize(
+        df_transactions_consolidated, get_category_mapping()
+    )
     tbl_transform.append(df_transactions_categorized[TRANSFORM_SCHEMA])
 
 

@@ -1,0 +1,6 @@
+category_mapping:
+  "^TAX": "Taxes"
+  "TAXES": "Taxes"
+  "Property Tax": "Taxes"
+  "grocery store": "Groceries"
+  "market": "Groceries"
