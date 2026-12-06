@@ -36,11 +36,14 @@ uv run pytest
 - [ ] use replace logic + re-sort all history
 - [ ] better main file
 - [ ] migrate other extractors over
+- [ ] read category mapping from db (i.e. CSV/Google Sheets)
+- [ ] have categorization step rerun for all history
 
 
 ## Future
 
 - [ ] Building on the idea of ETL, this could be coordinated through Airflow or dbt.
+- [ ] fetch/read from OneDrive automatically
 - [ ] data quality monitoring
 - [ ] package into a docker container to run more easily, as a self-hosted app (parameters through volume mounts and env files)
 - [ ] UI for easier tagging management
