@@ -32,9 +32,10 @@ uv run pytest
 - [x] finalize extractor design
 - [x] make test case for extractor C
 - [x] set up uv
-- [ ] set up opencode
+- [x] categorization
+- [ ] use replace logic + re-sort all history
+- [ ] better main file
 - [ ] migrate other extractors over
-- [ ] categorization
 
 
 ## Future
@@ -45,5 +46,4 @@ uv run pytest
 - [ ] UI for easier tagging management
 - [ ] reducing logic into state machines
 - [ ] have a good input yaml format for state machines
-- [ ] test code coverage
-- [x] swap to uv
+- [ ] test code coverage + generate badge
