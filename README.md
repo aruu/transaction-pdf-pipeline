@@ -27,14 +27,22 @@ tests with:
 uv run pytest
 ```
 
+## Running the pipeline
+
+After ensuring proper YAML files are in place, run all three steps (ingest, extract, and transform) with:
+
+```sh
+uv run txn-pipeline
+```
+
 ## TODO
 
 - [x] finalize extractor design
 - [x] make test case for extractor C
 - [x] set up uv
 - [x] categorization
+- [x] better main file
 - [ ] use replace logic + re-sort all history
-- [ ] better main file
 - [ ] migrate other extractors over
 - [ ] read category mapping from db (i.e. CSV/Google Sheets)
 - [ ] have categorization step rerun for all history

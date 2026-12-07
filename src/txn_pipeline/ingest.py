@@ -91,7 +91,3 @@ def ingest() -> None:
         logger.info(
             f"Ingested document: account={row['account']}, document={row['document']}"
         )
-
-
-if __name__ == "__main__":
-    ingest()

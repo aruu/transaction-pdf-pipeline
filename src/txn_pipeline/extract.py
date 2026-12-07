@@ -135,7 +135,3 @@ def extract():
         logger.info(
             f"Extracted document: account={row['account']}, document={row['document']}"
         )
-
-
-if __name__ == "__main__":
-    extract()

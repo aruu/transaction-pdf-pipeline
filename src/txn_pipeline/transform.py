@@ -133,7 +133,3 @@ def transform() -> None:
         df_transactions_consolidated, get_category_mapping()
     )
     tbl_transform.append(df_transactions_categorized[TRANSFORM_SCHEMA])
-
-
-if __name__ == "__main__":
-    transform()
