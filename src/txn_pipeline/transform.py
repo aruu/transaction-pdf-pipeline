@@ -66,12 +66,14 @@ def categorize(
         "category",
     ] = "Uncategorized"
 
-    logger.info(
-        f"Uncategorized transactions: {len(df_categorized[df_categorized['category'] == 'Uncategorized'])}"
+    count_uncategorized = len(
+        df_categorized[df_categorized["category"] == "Uncategorized"]
     )
-    logger.info(
-        f"Uncategorized percentage: {len(df_categorized[df_categorized['category'] == 'Uncategorized']) / len(df_categorized) * 100:.2f}%"
-    )
+    count_total = len(df_categorized)
+    percent_uncategorized = count_uncategorized / count_total * 100
+
+    logger.info(f"Uncategorized transactions: {count_uncategorized}")
+    logger.info(f"Uncategorized percentage: {percent_uncategorized:.2f}%")
     return df_categorized
 
 
