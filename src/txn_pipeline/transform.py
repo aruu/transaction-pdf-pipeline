@@ -13,7 +13,6 @@ from txn_pipeline.config import get_category_mapping, get_config
 from txn_pipeline.const import EXTRACT_SCHEMA, TRANSFORM_SCHEMA
 from txn_pipeline.tbl import TblCsv, TblGoogleSheets
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 

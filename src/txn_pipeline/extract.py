@@ -14,7 +14,6 @@ from txn_pipeline.const import EXTRACT_SCHEMA, INGEST_SCHEMA
 from txn_pipeline.extractors import EXTRACTOR_REGISTRY
 from txn_pipeline.tbl import TblCsv, TblGoogleSheets
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
@@ -129,9 +128,3 @@ def extract():
 
     # Output to the specified target
     tbl_extract.append(df_extracted)
-
-    # Log the document IDs of the extracted documents for traceability
-    for _, row in df_extracted.iterrows():
-        logger.info(
-            f"Extracted document: account={row['account']}, document={row['document']}"
-        )

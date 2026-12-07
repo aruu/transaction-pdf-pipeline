@@ -14,7 +14,6 @@ from txn_pipeline.config import get_config
 from txn_pipeline.const import INGEST_SCHEMA
 from txn_pipeline.tbl import TblCsv, TblGoogleSheets
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
