@@ -37,7 +37,12 @@ def consolidate(df_transaction_csvtexts: pd.DataFrame) -> pd.DataFrame:
         df_transactions["document"] = row["document"]
         list_transaction_dfs.append(df_transactions[transaction_columns])
 
-    return pd.concat(list_transaction_dfs, ignore_index=True)
+    df_transactions_consolidated = pd.concat(list_transaction_dfs, ignore_index=True)
+    logger.info(
+        f"Number of documents: {len(df_transaction_csvtexts)}, number of consolidated transactions: {len(df_transactions_consolidated)}"
+    )
+
+    return df_transactions_consolidated
 
 
 def categorize(
@@ -61,6 +66,13 @@ def categorize(
         df_categorized["category"].isna(),
         "category",
     ] = "Uncategorized"
+
+    logger.info(
+        f"Uncategorized transactions: {len(df_categorized[df_categorized['category'] == 'Uncategorized'])}"
+    )
+    logger.info(
+        f"Uncategorized percentage: {len(df_categorized[df_categorized['category'] == 'Uncategorized']) / len(df_categorized) * 100:.2f}%"
+    )
     return df_categorized
 
 
@@ -115,21 +127,18 @@ def transform() -> None:
                 f"Invalid db_type for 'transform': {tbl_transform_config['db_type']}. Must be 'csv' or 'google_sheets'."
             )
 
-    df_transformed_ids = tbl_transform.fetch_df()[
-        ["account", "document"]
-    ].drop_duplicates()
-    df_extracted_new = tbl_extract.fetch_df().merge(
-        df_transformed_ids,
-        on=["account", "document"],
-        how="left_anti",
-    )
+    df_extracted = tbl_extract.fetch_df()
 
-    if df_extracted_new.empty:
-        logger.info("No new documents to transform.")
+    if df_extracted.empty:
+        logger.info("No documents to transform.")
         return
 
-    df_transactions_consolidated = consolidate(df_extracted_new)
+    df_transactions_consolidated = consolidate(df_extracted)
     df_transactions_categorized = categorize(
         df_transactions_consolidated, get_category_mapping()
     )
-    tbl_transform.append(df_transactions_categorized[TRANSFORM_SCHEMA])
+    df_transactions_sorted = df_transactions_categorized.sort_values(
+        by="transaction_date", kind="stable", ignore_index=True
+    )
+    tbl_transform.replace(df_transactions_sorted[TRANSFORM_SCHEMA])
+    logger.info(f"Transactions processed: {len(df_transactions_sorted)}")
