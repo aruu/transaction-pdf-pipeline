@@ -207,7 +207,8 @@ class TblGoogleSheets(Tbl):
         self.worksheet.append_rows(df.to_numpy().tolist())
 
     def _replace(self, df: pd.DataFrame) -> None:
-        existing_row_count = self.worksheet.row_count
+        frozen_row_count = self.worksheet.frozen_row_count
+        total_row_count_original = self.worksheet.row_count
         self._append(df)
-        if existing_row_count > 1:
-            self.worksheet.delete_rows(2, existing_row_count)
+        if total_row_count_original > frozen_row_count:
+            self.worksheet.delete_rows(frozen_row_count + 1, total_row_count_original)
