@@ -42,7 +42,7 @@ uv run txn-pipeline
 - [x] set up uv
 - [x] categorization
 - [x] better main file
-- [ ] use replace logic + re-sort all history
+- [x] use replace logic + re-sort all history
 - [ ] migrate other extractors over
 - [ ] read category mapping from db (i.e. CSV/Google Sheets)
 - [ ] have categorization step rerun for all history

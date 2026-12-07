@@ -26,7 +26,12 @@ def extract_pdf_pages(doc_path: Path) -> str:
 
 
 def ingest() -> None:
-    """Ingest PDFs into JSON and save the data in the specified target."""
+    """Ingest new PDFs and append their page text to the specified target.
+
+    Existing documents are not overwritten so manual edits to their page text
+    are preserved. This makes ingestion stateful; the other pipeline functions
+    are idempotent.
+    """
 
     config = get_config()
     data_dir = config["data_dir"]

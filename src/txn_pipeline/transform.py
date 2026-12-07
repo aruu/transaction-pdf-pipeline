@@ -127,7 +127,6 @@ def transform() -> None:
             )
 
     df_extracted = tbl_extract.fetch_df()
-
     if df_extracted.empty:
         logger.info("No documents to transform.")
         return

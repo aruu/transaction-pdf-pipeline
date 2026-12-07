@@ -26,11 +26,19 @@ def extract_transactions(row: pd.Series) -> str:
     Returns:
         str: A CSV string containing the extracted transaction data.
     """
-    # Placeholder implementation - replace with actual transaction extraction logic
 
-    document_dict = row.to_dict()
-    pages_json = document_dict["pages"]
+    pages_json = row["pages"]
     pages = json.loads(pages_json)
+
+    if not pages:
+        logger.warning(
+            f"Returning empty transactions table for blank page data: account: {row['account']}, document: {row['document']}"
+        )
+        return (
+            pd.DataFrame(columns=["transaction_date", "description", "amount"])
+            .to_csv(index=False)
+            .strip()
+        )
 
     config = get_config()
     account_mapping = config["account_mapping"]
@@ -39,14 +47,14 @@ def extract_transactions(row: pd.Series) -> str:
     extract_transactions = None
     for mapping in account_mapping:
         # Use the first pattern that matches
-        if re.search(mapping["pattern"], document_dict["account"]):
+        if re.search(mapping["pattern"], row["account"]):
             logger.info(
-                f"Using extractor {mapping['extractor']} for account {document_dict['account']}"
+                f"Using extractor {mapping['extractor']} for account {row['account']}"
             )
             extract_transactions = EXTRACTOR_REGISTRY[mapping["extractor"]]
             break
     if extract_transactions is None:
-        raise ValueError(f"No extractor found for account {document_dict['account']}")
+        raise ValueError(f"No extractor found for account {row['account']}")
 
     # remove the trailing newline
     return extract_transactions(list(pages.values())).to_csv(index=False).strip()
@@ -106,25 +114,16 @@ def extract():
                 f"Invalid db_type for 'extract': {tbl_extract_config['db_type']}. Must be 'csv' or 'google_sheets'."
             )
 
-    # Fetch the input data from the ingest output
     df_ingested = tbl_ingest.fetch_df()
-
-    # Fetch the current document IDs from the output target
-    df_extracted_ids = tbl_extract.fetch_df()[["account", "document"]].drop_duplicates()
-
-    # Filter out documents that are already present in the output target
-    df_ingested = df_ingested.merge(
-        df_extracted_ids,
-        on=["account", "document"],
-        how="left_anti",
-    )
-
-    # Perform the extraction for each document
     if df_ingested.empty:
         logger.info("No new documents to extract.")
         return
+
     df_extracted = df_ingested.copy()
     df_extracted["transactions"] = df_extracted.apply(extract_transactions, axis=1)
 
-    # Output to the specified target
-    tbl_extract.append(df_extracted)
+    df_extracted_sorted = df_extracted.sort_values(
+        by=["account", "document"], kind="stable", ignore_index=True
+    )
+    tbl_extract.replace(df_extracted_sorted)
+    logger.info(f"Documents extracted: {len(df_extracted_sorted)}")
