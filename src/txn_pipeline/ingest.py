@@ -14,7 +14,6 @@ from txn_pipeline.config import get_config
 from txn_pipeline.const import INGEST_SCHEMA
 from txn_pipeline.tbl import TblCsv, TblGoogleSheets
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
@@ -27,7 +26,12 @@ def extract_pdf_pages(doc_path: Path) -> str:
 
 
 def ingest() -> None:
-    """Ingest PDFs into JSON and save the data in the specified target."""
+    """Ingest new PDFs and append their page text to the specified target.
+
+    Existing documents are not overwritten so manual edits to their page text
+    are preserved. This makes ingestion stateful; the other pipeline functions
+    are idempotent.
+    """
 
     config = get_config()
     data_dir = config["data_dir"]
@@ -91,7 +95,3 @@ def ingest() -> None:
         logger.info(
             f"Ingested document: account={row['account']}, document={row['document']}"
         )
-
-
-if __name__ == "__main__":
-    ingest()

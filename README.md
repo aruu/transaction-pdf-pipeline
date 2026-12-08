@@ -27,23 +27,34 @@ tests with:
 uv run pytest
 ```
 
+## Running the pipeline
+
+After ensuring proper YAML files are in place, run all three steps (ingest, extract, and transform) with:
+
+```sh
+uv run txn-pipeline
+```
+
 ## TODO
 
 - [x] finalize extractor design
 - [x] make test case for extractor C
 - [x] set up uv
-- [ ] set up opencode
+- [x] categorization
+- [x] better main file
+- [x] have categorization step rerun for all history
+- [x] use replace logic + re-sort all history
 - [ ] migrate other extractors over
-- [ ] categorization
+- [ ] read category mapping from db (i.e. CSV/Google Sheets)
 
 
 ## Future
 
 - [ ] Building on the idea of ETL, this could be coordinated through Airflow or dbt.
+- [ ] fetch/read from OneDrive automatically
 - [ ] data quality monitoring
 - [ ] package into a docker container to run more easily, as a self-hosted app (parameters through volume mounts and env files)
 - [ ] UI for easier tagging management
 - [ ] reducing logic into state machines
 - [ ] have a good input yaml format for state machines
-- [ ] test code coverage
-- [x] swap to uv
+- [ ] test code coverage + generate badge

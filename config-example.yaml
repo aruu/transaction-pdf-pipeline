@@ -20,3 +20,9 @@ extract:
   db_type: google_sheets
   spreadsheet_name: Transactions
   worksheet_name: Documents_RAW_EXTRACTED
+
+transform:
+  # db_type: csv
+  db_type: google_sheets
+  spreadsheet_name: Transactions
+  worksheet_name: Documents_RAW_TRANSFORMED

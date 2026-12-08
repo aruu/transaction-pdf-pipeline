@@ -14,6 +14,9 @@ dependencies = [
     "PyYAML",
 ]
 
+[project.scripts]
+txn-pipeline = "txn_pipeline.__main__:main"
+
 [dependency-groups]
 dev = [
     "ipykernel",

@@ -5,6 +5,7 @@ The extractor is responsible for extracting the fields (transaction_date, descri
 and then ensuring that the data is in chronologically ascending order.
 """
 
+import logging
 import re
 from collections import defaultdict
 from collections.abc import Callable
@@ -66,11 +67,20 @@ def extract_statement_date(
 
     Args:
         summary_page (str): The text content of the summary page.
+        statement_date_regex (str): Regex pattern for extracting the statement date.
+        statement_date_format (str): Format for parsing the statement date.
 
     Returns:
         datetime: The statement date as a datetime object
     """
-    statement_date_str = re.findall(statement_date_regex, summary_page)[0]
+    try:
+        statement_date_str = re.findall(statement_date_regex, summary_page)[0]
+    except IndexError:
+        logger = logging.getLogger(__name__)
+        logger.error("Statement date not found in summary page")
+        logger.error("Summary page content: %s", summary_page)
+        logger.error("Statement date regex: %s", statement_date_regex)
+        raise ValueError("Statement date not found in summary page")
     return datetime.strptime(statement_date_str, statement_date_format)
 
 

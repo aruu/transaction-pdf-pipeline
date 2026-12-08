@@ -6,6 +6,7 @@ from typing import Any
 import yaml
 
 CONFIG_YAML_FILENAME = "config.yaml"
+CATEGORY_MAPPING_YAML_FILENAME = "categories.yaml"
 DATA_DIR = "data"
 OUTPUT_DIR = "output"
 
@@ -30,3 +31,16 @@ def get_config() -> dict[str, Any]:
     config.setdefault("env_var_gspread_json", ENV_VAR_GSPREAD_JSON)
 
     return config
+
+
+def get_category_mapping() -> dict[str, str]:
+    mapping_path = Path(CATEGORY_MAPPING_YAML_FILENAME)
+    if not mapping_path.exists():
+        raise FileNotFoundError(
+            f"Category mapping file {CATEGORY_MAPPING_YAML_FILENAME} not found."
+        )
+
+    with open(mapping_path, "r") as f:
+        mapping = yaml.safe_load(f)["category_mapping"]
+
+    return mapping
