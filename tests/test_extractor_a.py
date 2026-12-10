@@ -57,7 +57,6 @@ def make_pages(transactions_body: str) -> list[str]:
                 "01-Jan-2024\n"
                 "\u2013\n"
                 "-$100.00\n"
-                "\u2013\n"
                 "Cashback\n"
                 "04-Jan-2024\n"
                 "02-Jan-2024"
@@ -75,13 +74,35 @@ def make_pages(transactions_body: str) -> list[str]:
                 "$1.99\n"
                 "Example Merchant Name Description\n"
                 "02-Jan-2024\n"
-                "31-Dec-1993"
+                "31-Dec-1999"
             ),
             (
                 "transaction_date,description,amount\n"
                 "1999-12-31,Example Merchant Name Description,1.99\n"
             ),
             id="arbitrary-date-transaction",
+        ),
+        pytest.param(
+            (
+                "$0.00\n"
+                "$1.99\n"
+                "\u2013\n"
+                "Example Merchant Name Description\n"
+                "02-Jan-2024\n"
+                "01-Jan-2024\n"
+                "\u2013\n"
+                "-$100.00\n"
+                "\u2013\n"
+                "Cashback\n"
+                "04-Jan-2024\n"
+                "02-Jan-2024"
+            ),
+            (
+                "transaction_date,description,amount\n"
+                "2024-01-01,Example Merchant Name Description,1.99\n"
+                "2024-01-02,Cashback,-100.00\n"
+            ),
+            id="en-dash-category",
         ),
         pytest.param(
             (
@@ -99,60 +120,6 @@ def make_pages(transactions_body: str) -> list[str]:
             ),
             id="irregular-spacing-multiline-description",
         ),
-        pytest.param(
-            (
-                "Reward\n"
-                "Earned\n"
-                "Amount\n"
-                "Category\n"
-                "Description\n"
-                "Posted\n"
-                "Date\n"
-                "Transaction\n"
-                "Date\n"
-                "$0.00\n"
-                "$1.99\n"
-                "Example Merchant Name Description\n"
-                "02-Jan-2024\n"
-                "01-Jan-2024\n"
-                "$123.45\n"
-                "-$678.90\n"
-                "New Balance \u2013 X\n"
-                "Footer"
-            ),
-            (
-                "transaction_date,description,amount\n"
-                "2024-01-01,Example Merchant Name Description,1.99\n"
-            ),
-            id="en-dash-matching-regex",
-        ),
-        pytest.param(
-            (
-                "Reward\n"
-                "Earned\n"
-                "Amount\n"
-                "Category\n"
-                "Description\n"
-                "Posted\n"
-                "Date\n"
-                "Transaction\n"
-                "Date\n"
-                "$0.00\n"
-                "$1.99\n"
-                "Example Merchant Name Description\n"
-                "02-Jan-2024\n"
-                "01-Jan-2024\n"
-                "\u2013\n"
-                "$0.00\n"
-                "New Balance – X\n"
-                "Footer"
-            ),
-            (
-                "transaction_date,description,amount\n"
-                "2024-01-01,Example Merchant Name Description,1.99\n"
-            ),
-            id="en-dash-total-rewards-earned",
-        ),
     ],
 )
 def test_extract_transactions_a(
@@ -163,6 +130,86 @@ def test_extract_transactions_a(
         extract_transactions_a(make_pages(transactions_body)).to_csv(index=False)
         == expected_output_body
     )
+
+
+@pytest.mark.parametrize(
+    "pages, expected_output_body",
+    [
+        pytest.param(
+            [
+                inspect.cleandoc("""
+                    Here's your latest statement
+                    Dec 01, 2023 to Jan 01, 2024
+                    Statement period
+                """),
+                inspect.cleandoc("""
+                    Reward
+                    Earned
+                    Amount
+                    Category
+                    Description
+                    Posted
+                    Date
+                    Transaction
+                    Date
+                    $0.00
+                    $1.99
+                    Example Merchant Name Description
+                    02-Jan-2024
+                    01-Jan-2024
+                    $123.45
+                    -$678.90
+                    New Balance \u2013 X
+                    Footer
+                """),
+            ],
+            (
+                "transaction_date,description,amount\n"
+                "2024-01-01,Example Merchant Name Description,1.99\n"
+            ),
+            id="en-dash-matching-regex",
+        ),
+        pytest.param(
+            [
+                inspect.cleandoc("""
+                    Here's your latest statement
+                    Dec 01, 2023 to Jan 01, 2024
+                    Statement period
+                """),
+                inspect.cleandoc("""
+                    Reward
+                    Earned
+                    Amount
+                    Category
+                    Description
+                    Posted
+                    Date
+                    Transaction
+                    Date
+                    $0.00
+                    $1.99
+                    Example Merchant Name Description
+                    02-Jan-2024
+                    01-Jan-2024
+                    \u2013
+                    $0.00
+                    New Balance – X
+                    Footer
+                """),
+            ],
+            (
+                "transaction_date,description,amount\n"
+                "2024-01-01,Example Merchant Name Description,1.99\n"
+            ),
+            id="en-dash-total-rewards-earned",
+        ),
+    ],
+)
+def test_extract_pages_a(
+    pages: list[str],
+    expected_output_body: str,
+):
+    assert extract_transactions_a(pages).to_csv(index=False) == expected_output_body
 
 
 @pytest.mark.parametrize(

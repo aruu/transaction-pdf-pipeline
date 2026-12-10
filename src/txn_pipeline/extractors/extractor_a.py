@@ -12,44 +12,28 @@ from txn_pipeline.extractors.base import (
 
 
 def parse_table_a(tabletext: str) -> pd.DataFrame:
-    # Split the input text into lines - these can be treated as input into a state machine
     lines = tabletext.splitlines()
 
-    # Determine whether this is a payments table or a charges and credits table
-    if lines[5] == "Spend Categories":
-        mode = "charges_and_credits"
-    else:
-        mode = "payments"
-
     # Skip the header lines but ensure they are the expected ones
-    if mode == "payments":
-        if lines[0:6] != [
-            "Trans",
-            "date",
-            "Post",
-            "date",
-            "Description",
-            "Amount($)",
-        ]:
-            raise ValueError("Unexpected header for payments table: " + str(lines[0:6]))
-        lines = lines[6:]
-    elif mode == "charges_and_credits":
-        if lines[0:7] != [
-            "Trans",
-            "date",
-            "Post",
-            "date",
-            "Description",
-            "Spend Categories",
-            "Amount($)",
-        ] or not re.match(r"^Card number \d\d\d\d XXXX XXXX \d\d\d\d$", lines[7]):
-            raise ValueError(
-                "Unexpected header for charges and credits table: " + str(lines[0:8])
-            )
-        lines = lines[8:]
+    if lines[0:9] != [
+        "Reward",
+        "Earned",
+        "Amount",
+        "Category",
+        "Description",
+        "Posted",
+        "Date",
+        "Transaction",
+        "Date",
+    ]:
+        raise ValueError("Unexpected header: " + str(lines[0:9]))
+    lines = lines[9:]
+
+    # Throw away the last two items which are the Reward Earned and Amount Total
+    lines = lines[:-2]
 
     transactions = []
-    initial_state = "transaction_date"
+    initial_state = "reward_earned"
 
     buffer = {}
     state = initial_state
@@ -57,47 +41,36 @@ def parse_table_a(tabletext: str) -> pd.DataFrame:
     # State machine like processing
     while lines:
         match state:
-            case "transaction_date":
-                buffer["transaction_date"] = lines.pop(0)
-                state = "posting_date"
-            case "posting_date":
-                line = lines.pop(0)
-                buffer["posting_date"] = line[0:6]
-
-                # Occassionally, the description starts on this line
-                remaining_line = line[6:]
-                if remaining_line:
-                    # Remove the first character since it is a space after the date
-                    lines.insert(0, remaining_line[1:])
-
-                state = "description"
-            case "description":
-                if mode == "payments":
-                    # All Payment transactions only have a one line description
-                    # There seems to be a variable amount of spaces in the description - clean it up
-                    buffer["description"] = " ".join(lines.pop(0).split())
-                    state = "amount"
-                if mode == "charges_and_credits":
-                    # Charge descriptions can be multiline so we're not sure when it ends until the next line is a number (the amount)
-                    if re.match(r"^-?[\d,]*\.\d\d$", lines[1]):
-                        state = "category"
-                        continue
-                    # There seems to be a variable amount of spaces in the description - clean it up
-                    if "description" not in buffer:
-                        buffer["description"] = " ".join(lines.pop(0).split())
-                        # It can sometime start with "Q " or "Ý ", so we need to remove this
-                        buffer["description"] = buffer["description"].removeprefix("Q ")
-                        buffer["description"] = buffer["description"].removeprefix("Ý ")
-                    else:
-                        buffer["description"] += " " + " ".join(lines.pop(0).split())
-            case "category":
-                buffer["category"] = lines.pop(0)
+            case "reward_earned":
+                buffer["reward_earned"] = lines.pop(0)
                 state = "amount"
             case "amount":
-                if mode == "payments":
-                    buffer["amount"] = "-" + lines.pop(0)
+                buffer["amount"] = lines.pop(0)
+                state = "category"
+            case "category":
+                if lines[0] == "–":
+                    # Either the category is extracted as an en-dash when Uncategorized
+                    buffer["category"] = lines.pop(0)
                 else:
-                    buffer["amount"] = lines.pop(0)
+                    # Or the category is an icon (not in text)
+                    # and the next line is already the description
+                    buffer["category"] = ""
+                state = "description"
+            case "description":
+                # The description can be multi-line, so check if the line is a date yet
+                if re.match(r"\d{2}-\D{3}-\d{4}", lines[0]):
+                    state = "posted_date"
+                    continue
+
+                if "description" not in buffer:
+                    buffer["description"] = lines.pop(0)
+                else:
+                    buffer["description"] += " " + lines.pop(0)
+            case "posted_date":
+                buffer["posted_date"] = lines.pop(0)
+                state = "transaction_date"
+            case "transaction_date":
+                buffer["transaction_date"] = lines.pop(0)
                 state = END_OF_ROW
                 # Need a placeholder token to process the end of the row
                 lines.insert(0, END_OF_ROW_TOKEN)
