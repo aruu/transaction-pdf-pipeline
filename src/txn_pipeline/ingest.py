@@ -58,9 +58,6 @@ def ingest() -> None:
                 f"Invalid db_type for 'ingest': {tbl_ingest_config['db_type']}. Must be 'csv' or 'google_sheets'."
             )
 
-    # Fetch the current document IDs from the output target
-    df_document_ids = tbl_ingest.fetch_df()[["account", "document"]].drop_duplicates()
-
     # Iterate through all accounts and documents
     # Use .glob() to flatten the nested loops and filter explicitly for PDFs
     pdf_paths = Path(data_dir).glob("*/*.pdf")
@@ -74,24 +71,33 @@ def ingest() -> None:
     ]
     df_documents = pd.DataFrame(records)
 
-    # Filter out documents that are already present in the output target
-    df_documents = df_documents.merge(
-        df_document_ids,
+    df_ingested = tbl_ingest.fetch_df()
+
+    # Don't overwrite existing documents; only ingest new ones
+    df_ingested_new = df_documents.merge(
+        df_ingested[["account", "document"]].drop_duplicates(),
         on=["account", "document"],
         how="left_anti",
     )
-    if df_documents.empty:
+
+    if df_ingested_new.empty:
         logger.info("No new documents to ingest.")
-        return
-
-    # Output to the specified target
-    tbl_ingest.append(df_documents)
-
-    logger.info(
-        f"Ingested {len(df_documents)} new documents from `{data_dir}/` into {tbl_ingest_config['db_type']}."
-    )
-    # Log the document IDs of the ingested documents for traceability
-    for _, row in df_documents.iterrows():
+    else:
         logger.info(
-            f"Ingested document: account={row['account']}, document={row['document']}"
+            f"Ingested {len(df_ingested_new)} new documents from `{data_dir}/` into {tbl_ingest_config['db_type']}."
         )
+        # Log the document IDs of the ingested documents for traceability
+        for _, row in df_ingested_new.iterrows():
+            logger.info(
+                f"Ingested document: account={row['account']}, document={row['document']}"
+            )
+
+    df_final = pd.concat(
+        [df_ingested, df_ingested_new],
+        ignore_index=True,
+    ).sort_values(
+        by=["account", "document"],
+        kind="stable",
+        ignore_index=True,
+    )
+    tbl_ingest.replace(df_final)
