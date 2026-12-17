@@ -69,6 +69,20 @@ def make_pages(transactions_body: str) -> list[str]:
         ),
         pytest.param(
             (
+                "$0.00 \n"
+                "$1.99 \n"
+                "Example Merchant Name Description\n"
+                "02-Jan-2024 \n"
+                "01-Jan-2024 "
+            ),
+            (
+                "transaction_date,description,amount\n"
+                "2024-01-01,Example Merchant Name Description,1.99\n"
+            ),
+            id="trailing-space-in-amounts-and-dates",
+        ),
+        pytest.param(
+            (
                 "$0.00\n"
                 "$1.99\n"
                 "\u2013\n"
@@ -129,7 +143,7 @@ def make_pages(transactions_body: str) -> list[str]:
                 "$0.00\n"
                 "$1.99\n"
                 "Example\n"
-                "Merchant Name\n"
+                "Merchant Name \n"
                 "Description\n"
                 "02-Jan-2024\n"
                 "01-Jan-2024"
@@ -142,9 +156,9 @@ def make_pages(transactions_body: str) -> list[str]:
         ),
         pytest.param(
             (
-                "Interest rates\n"
-                "$0.00\n"
-                "$1.99\n"
+                "Interest rates \n"
+                "$0.00 \n"
+                "$1.99 \n"
                 "Example\n"
                 "Merchant Name\n"
                 "Description\n"
@@ -250,6 +264,39 @@ def test_extract_transactions_e(
                 "2024-01-01,Example Merchant Name Description,1.99\n"
             ),
             id="en-dash-matching-regex",
+        ),
+        pytest.param(
+            [
+                inspect.cleandoc("""
+                    Statement period 
+                    Dec 01, 2023 to Jan 01, 2024 
+                    Your statement summary
+                """),
+                inspect.cleandoc("""
+                    Here's how you used your Credit Card
+                    Reward
+                    Earned
+                    Amount
+                    Category
+                    Description
+                    Posted
+                    Date
+                    Transaction
+                    Date
+                    $0.00
+                    $1.99
+                    Example Merchant Name Description
+                    02-Jan-2024
+                    01-Jan-2024
+                    New Balance – X
+                    Footer
+                """),
+            ],
+            (
+                "transaction_date,description,amount\n"
+                "2024-01-01,Example Merchant Name Description,1.99\n"
+            ),
+            id="space-in-statement-date",
         ),
     ],
 )
