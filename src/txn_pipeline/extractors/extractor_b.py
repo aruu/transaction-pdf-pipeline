@@ -17,6 +17,8 @@ def parse_table_b(tabletext: str) -> pd.DataFrame:
     # Determine whether this is a Payments table or Purchases table
     if lines[0].startswith("Payments received - "):
         mode = "payments"
+    elif lines[0] == "Returns and other credits":
+        mode = "returns"
     elif lines[0] == "Purchases":
         mode = "purchases"
     else:
@@ -33,12 +35,10 @@ def parse_table_b(tabletext: str) -> pd.DataFrame:
     if lines[1:7] != expected_header:
         raise ValueError("Unexpected header: " + str(lines[:7]))
 
-    if mode == "payments":
+    if (mode == "payments") or (mode == "returns"):
         lines = lines[7:]
     elif mode == "purchases":
-        if not re.fullmatch(
-            r"Purchases - Card #\d\d\d\d \d\dXX XXXX \d\d\d\d", lines[7]
-        ):
+        if not re.fullmatch(r"Purchases - Card #\d{4} \d{2}X{2} X{4} \d{4}", lines[7]):
             raise ValueError("Unexpected header: " + str(lines[:8]))
         lines = lines[8:]
 
@@ -54,11 +54,19 @@ def parse_table_b(tabletext: str) -> pd.DataFrame:
                 buffer["transaction_date"] = lines.pop(0)
                 state = "posting_date"
             case "posting_date":
-                buffer["posting_date"] = lines.pop(0)
+                line = lines.pop(0)
+                if match := re.fullmatch(r"(\w{3} \d{2}) (.+)", line):
+                    lines[:0] = match.groups()
+                    continue
+                buffer["posting_date"] = line
                 state = "description"
             case "description":
-                buffer["description"] = lines.pop(0)
-                state = "amount"
+                if re.fullmatch(r"-?\d[,\d]*\.\d\d", lines[0]):
+                    state = "amount"
+                elif "description" in buffer:
+                    buffer["description"] += lines.pop(0)
+                else:
+                    buffer["description"] = lines.pop(0)
             case "amount":
                 buffer["amount"] = lines.pop(0)
                 state = END_OF_ROW
@@ -107,7 +115,7 @@ extract_transactions_b = construct_extract_transactions(
     },
     statement_date_regex="Statement date: (.*) ",
     statement_date_format="%B %d, %Y",
-    table_regex=r"(.*\nTRANSACTION\nDATE\n[\s\S]*?\n-?\d+\.\d\d\n) ?Total",
+    table_regex=r"(.*\nTRANSACTION\nDATE\n[\s\S]*?\n-?\d[,\d]*\.\d\d\n) ?Total",
     parse_table=parse_table_b,
     process_transactions=process_transactions_b,
 )
