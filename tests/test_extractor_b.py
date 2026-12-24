@@ -1,0 +1,149 @@
+import inspect
+
+import pytest
+
+from txn_pipeline.extractors.extractor_b import (
+    extract_transactions_b,
+    parse_table_b,
+)
+
+
+def make_pages(
+    statement_date: str,
+    payments_body: str,
+    purchases_body: str,
+) -> list[str]:
+    pages = [
+        inspect.cleandoc("""
+            Statement date: {statement_date} 
+            Your account summary
+        """).format(statement_date=statement_date)
+    ]
+    transactions = ""
+    if payments_body:
+        transactions += inspect.cleandoc("""
+            Payments received - MMM X to MMM X, YYYY
+            TRANSACTION
+            DATE
+            POSTING 
+            DATE
+            TRANSACTION DESCRIPTION
+            AMOUNT ($)
+            {payments_body}
+            Total payments received
+            -$100.00
+        """).format(payments_body=payments_body)
+    if purchases_body:
+        transactions += inspect.cleandoc("""
+            Purchases
+            TRANSACTION
+            DATE
+            POSTING 
+            DATE
+            TRANSACTION DESCRIPTION
+            AMOUNT ($)
+            Purchases - Card #0000 00XX XXXX 0000
+            {purchases_body}
+             Total purchases for 0000 00XX XXXX 0000
+            $100.00
+             Total purchases
+            $100.00
+        """).format(purchases_body=purchases_body)
+    return pages
+
+
+@pytest.mark.parametrize(
+    "statement_date, payments_body, purchases_body, expected_output",
+    [
+        pytest.param(
+            "January 15, 2024",
+            "Jan 02\nJan 03\nCashback\n-100.00",
+            "Jan 01\nJan 02\nExample Merchant Name Description\n1.99",
+            (
+                "transaction_date,description,amount\n"
+                "2024-01-02,Cashback,-100.00\n"
+                "2024-01-01,Example Merchant Name Description,1.99\n"
+            ),
+            id="payments-and-purchases",
+        ),
+        pytest.param(
+            "January 15, 2024",
+            "Jan 02\nJan 03\nCashback\n-100.00",
+            "",
+            "transaction_date,description,amount\n2024-01-02,Cashback,-100.00\n",
+            id="payments-only",
+        ),
+        pytest.param(
+            "January 15, 2024",
+            "",
+            "Jan 01\nJan 02\nExample Merchant Name Description\n1.99",
+            (
+                "transaction_date,description,amount\n"
+                "2024-01-01,Example Merchant Name Description,1.99\n"
+            ),
+            id="purchases-only",
+        ),
+    ],
+)
+def test_extract_transactions_b(
+    statement_date: str,
+    payments_body: str,
+    purchases_body: str,
+    expected_output: str,
+):
+    assert (
+        extract_transactions_b(
+            make_pages(
+                statement_date,
+                payments_body,
+                purchases_body,
+            )
+        ).to_csv(index=False)
+        == expected_output
+    )
+
+
+@pytest.mark.parametrize(
+    "table_text, expected_exception_message",
+    [
+        pytest.param(
+            inspect.cleandoc("""
+                Payments received - MMM X to MMM X, YYYY
+                TRANSACTION
+                DATE
+                POSTING
+                EXTRA_LINE
+                DATE
+                TRANSACTION DESCRIPTION
+                AMOUNT ($)
+                Jan 02
+                Jan 03
+                Cashback
+                -100.00
+            """),
+            "Unexpected header",
+            id="invalid-header",
+        ),
+        pytest.param(
+            inspect.cleandoc("""
+                Payments received - MMM X to MMM X, YYYY
+                TRANSACTION
+                DATE
+                POSTING
+                DATE
+                TRANSACTION DESCRIPTION
+                AMOUNT ($)
+                Jan 02
+                Jan 03
+            """),
+            "Unexpected end of table",
+            id="incomplete-table",
+        ),
+    ],
+)
+def test_parse_table_b_exceptions(
+    table_text: str,
+    expected_exception_message: str,
+):
+    with pytest.raises(ValueError, match=expected_exception_message):
+        parse_table_b(table_text)
