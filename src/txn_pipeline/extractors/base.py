@@ -161,3 +161,7 @@ def construct_extract_transactions(
         return transactions[["transaction_date", "description", "amount"]]
 
     return extract_transactions
+
+
+def extract_transactions_dummy(pages: list[str]) -> pd.DataFrame:
+    return pd.DataFrame(columns=["transaction_date", "description", "amount"])
