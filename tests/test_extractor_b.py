@@ -19,9 +19,10 @@ def make_pages(
             Your account summary
         """).format(statement_date=statement_date)
     ]
-    transactions = ""
+    transactions = ["Details of your account summary"]
     if payments_body:
-        transactions += inspect.cleandoc("""
+        transactions.append(
+            inspect.cleandoc("""
             Payments received - MMM X to MMM X, YYYY
             TRANSACTION
             DATE
@@ -33,8 +34,10 @@ def make_pages(
             Total payments received
             -$100.00
         """).format(payments_body=payments_body)
+        )
     if purchases_body:
-        transactions += inspect.cleandoc("""
+        transactions.append(
+            inspect.cleandoc("""
             Purchases
             TRANSACTION
             DATE
@@ -49,6 +52,8 @@ def make_pages(
              Total purchases
             $100.00
         """).format(purchases_body=purchases_body)
+        )
+    pages.append("\n".join(transactions))
     return pages
 
 
@@ -111,7 +116,7 @@ def test_extract_transactions_b(
                 Payments received - MMM X to MMM X, YYYY
                 TRANSACTION
                 DATE
-                POSTING
+                POSTING 
                 EXTRA_LINE
                 DATE
                 TRANSACTION DESCRIPTION
@@ -126,10 +131,44 @@ def test_extract_transactions_b(
         ),
         pytest.param(
             inspect.cleandoc("""
+                TRANSACTION
+                DATE
+                POSTING 
+                EXTRA_LINE
+                DATE
+                TRANSACTION DESCRIPTION
+                AMOUNT ($)
+                Jan 02
+                Jan 03
+                Cashback
+                -100.00
+            """),
+            "Unexpected header",
+            id="invalid-header-missing-first-line",
+        ),
+        pytest.param(
+            inspect.cleandoc("""
+                Purchases
+                TRANSACTION
+                DATE
+                POSTING 
+                DATE
+                TRANSACTION DESCRIPTION
+                AMOUNT ($)
+                Jan 02
+                Jan 03
+                Cashback
+                -100.00
+            """),
+            "Unexpected header",
+            id="invalid-header-purchases",
+        ),
+        pytest.param(
+            inspect.cleandoc("""
                 Payments received - MMM X to MMM X, YYYY
                 TRANSACTION
                 DATE
-                POSTING
+                POSTING 
                 DATE
                 TRANSACTION DESCRIPTION
                 AMOUNT ($)
