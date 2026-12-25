@@ -46,8 +46,7 @@ def extract_transactions(row: pd.Series) -> str:
     # Determine the extract function to use based on the account name
     extract_transactions = None
     for mapping in account_mapping:
-        # Use the first pattern that matches
-        if re.search(mapping["pattern"], row["account"]):
+        if re.fullmatch(mapping["pattern"], row["account"]):
             extractor_id = mapping["extractor"]
             extract_transactions = EXTRACTOR_REGISTRY[extractor_id]
             break

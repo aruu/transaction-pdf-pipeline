@@ -56,7 +56,7 @@ def categorize(
     for description_regex, category in category_mapping.items():
         df_categorized.loc[
             df_categorized["category"].isna()
-            & df_categorized["description"].str.contains(description_regex),
+            & df_categorized["description"].str.fullmatch(description_regex),
             "category",
         ] = category
 
