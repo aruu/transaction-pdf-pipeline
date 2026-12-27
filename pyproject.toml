@@ -4,7 +4,7 @@ version = "0.0.1"
 description = "Data pipeline for transactions from PDF statements"
 readme = "README.md"
 authors = [
-    { name = "Kevin Thai", email = "kvn.thai@gmail.com" }
+    { name = "Kevin Thai" }
 ]
 requires-python = ">=3.11"
 dependencies = [

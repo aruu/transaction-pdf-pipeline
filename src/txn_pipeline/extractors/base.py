@@ -78,7 +78,6 @@ def extract_statement_date(
     except IndexError:
         logger = logging.getLogger(__name__)
         logger.error("Statement date not found in summary page")
-        logger.error("Summary page content: %s", summary_page)
         logger.error("Statement date regex: %s", statement_date_regex)
         raise ValueError("Statement date not found in summary page")
     return datetime.strptime(statement_date_str, statement_date_format)
@@ -162,3 +161,7 @@ def construct_extract_transactions(
         return transactions[["transaction_date", "description", "amount"]]
 
     return extract_transactions
+
+
+def extract_transactions_dummy(pages: list[str]) -> pd.DataFrame:
+    return pd.DataFrame(columns=["transaction_date", "description", "amount"])

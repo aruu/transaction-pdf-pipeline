@@ -46,18 +46,24 @@ def extract_transactions(row: pd.Series) -> str:
     # Determine the extract function to use based on the account name
     extract_transactions = None
     for mapping in account_mapping:
-        # Use the first pattern that matches
-        if re.search(mapping["pattern"], row["account"]):
-            logger.info(
-                f"Using extractor {mapping['extractor']} for account {row['account']}"
-            )
-            extract_transactions = EXTRACTOR_REGISTRY[mapping["extractor"]]
+        if re.fullmatch(mapping["pattern"], row["account"]):
+            extractor_id = mapping["extractor"]
+            extract_transactions = EXTRACTOR_REGISTRY[extractor_id]
             break
     if extract_transactions is None:
         raise ValueError(f"No extractor found for account {row['account']}")
 
+    try:
+        transactions = extract_transactions(list(pages.values()))
+    except Exception as exc:
+        exc.add_note(
+            f"Extraction context: account={row['account']}, "
+            f"document={row['document']}, extractor={extractor_id}"
+        )
+        raise
+
     # remove the trailing newline
-    return extract_transactions(list(pages.values())).to_csv(index=False).strip()
+    return transactions.to_csv(index=False).strip()
 
 
 def extract():

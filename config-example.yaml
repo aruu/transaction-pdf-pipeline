@@ -1,5 +1,5 @@
 account_mapping:
-  - pattern: "^Account Name 1"
+  - pattern: "Account Name 1"
     extractor: A
 
 description_mapping:
