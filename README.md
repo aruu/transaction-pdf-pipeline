@@ -29,7 +29,7 @@ uv run pytest
 
 ## Running the pipeline
 
-After ensuring proper YAML files are in place, run all three steps (ingest, extract, and transform) with:
+After ensuring the configuration YAML is in place and the category mapping table is populated, run all three steps (ingest, extract, and transform) with:
 
 ```sh
 uv run txn-pipeline
@@ -44,8 +44,8 @@ uv run txn-pipeline
 - [x] better main file
 - [x] have categorization step rerun for all history
 - [x] use replace logic + re-sort all history
-- [ ] migrate other extractors over
-- [ ] read category mapping from db (i.e. CSV/Google Sheets)
+- [x] migrate other extractors over
+- [x] read category mapping from table (CSV/Google Sheets)
 
 
 ## Future

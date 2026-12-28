@@ -9,8 +9,8 @@ from typing import Any
 import gspread
 import pandas as pd
 
-from txn_pipeline.config import get_category_mapping, get_config
-from txn_pipeline.const import EXTRACT_SCHEMA, TRANSFORM_SCHEMA
+from txn_pipeline.config import get_config
+from txn_pipeline.const import EXTRACT_SCHEMA, MAPPING_SCHEMA, TRANSFORM_SCHEMA
 from txn_pipeline.tbl import TblCsv, TblGoogleSheets
 
 logger = logging.getLogger(__name__)
@@ -46,17 +46,17 @@ def consolidate(df_transaction_csvtexts: pd.DataFrame) -> pd.DataFrame:
 
 def categorize(
     df_transactions: pd.DataFrame,
-    category_mapping: dict[str, str],
+    df_mapping: pd.DataFrame,
 ) -> pd.DataFrame:
     """Categorize consolidated transactions."""
     df_categorized = df_transactions.copy()
     df_categorized["category"] = None
 
-    # Map according to patterns specified in the YAML config
-    for description_regex, category in category_mapping.items():
+    # Apply patterns in table order; the first matching pattern wins.
+    for description_pattern, category in df_mapping.itertuples(index=False, name=None):
         df_categorized.loc[
             df_categorized["category"].isna()
-            & df_categorized["description"].str.fullmatch(description_regex),
+            & df_categorized["description"].str.fullmatch(description_pattern),
             "category",
         ] = category
 
@@ -81,10 +81,12 @@ def transform() -> None:
     """Run the transaction transform pipeline."""
     config = get_config()
     tbl_extract_config: dict[str, Any] = config["extract"]
+    tbl_mapping_config: dict[str, Any] = config["mapping"]
     tbl_transform_config: dict[str, Any] = config["transform"]
 
     if "google_sheets" in [
         tbl_extract_config["db_type"],
+        tbl_mapping_config["db_type"],
         tbl_transform_config["db_type"],
     ]:
         gspread_credentials = json.loads(os.environ[config["env_var_gspread_json"]])
@@ -107,6 +109,27 @@ def transform() -> None:
         case _:
             raise ValueError(
                 f"Invalid db_type for 'extract': {tbl_extract_config['db_type']}. Must be 'csv' or 'google_sheets'."
+            )
+
+    match tbl_mapping_config["db_type"]:
+        case "csv":
+            tbl_mapping = TblCsv(
+                tbl_mapping_config,
+                schema=MAPPING_SCHEMA,
+                default_output_dir=".",
+                default_output_file="mapping.csv",
+            )
+        case "google_sheets":
+            tbl_mapping = TblGoogleSheets(
+                tbl_mapping_config,
+                schema=MAPPING_SCHEMA,
+                gc=gc,  # pyright: ignore[reportPossiblyUnboundVariable]
+            )
+        case _:
+            raise ValueError(
+                "Invalid db_type for 'mapping': "
+                f"{tbl_mapping_config['db_type']}. "
+                "Must be 'csv' or 'google_sheets'."
             )
 
     match tbl_transform_config["db_type"]:
@@ -135,7 +158,7 @@ def transform() -> None:
 
     df_transactions_consolidated = consolidate(df_extracted)
     df_transactions_categorized = categorize(
-        df_transactions_consolidated, get_category_mapping()
+        df_transactions_consolidated, tbl_mapping.fetch_df()
     )
     df_transactions_sorted = df_transactions_categorized.sort_values(
         by="transaction_date", kind="stable", ignore_index=True
