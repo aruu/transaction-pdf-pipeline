@@ -1,0 +1,6 @@
+description_pattern,category
+TAX,Taxes
+TAXES,Taxes
+Property Tax,Taxes
+grocery store,Groceries
+.*market.*,Groceries

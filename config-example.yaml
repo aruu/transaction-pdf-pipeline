@@ -2,13 +2,6 @@ account_mapping:
   - pattern: "Account Name 1"
     extractor: A
 
-description_mapping:
-  "^TAX": "Taxes"
-  "TAXES": "Taxes"
-  "Property Tax": "Taxes"
-  "grocery store": "Groceries"
-  "market": "Groceries"
-
 ingest:
   # db_type: csv
   db_type: google_sheets
@@ -26,3 +19,12 @@ transform:
   db_type: google_sheets
   spreadsheet_name: Transactions
   worksheet_name: Documents_RAW_TRANSFORMED
+
+mapping:
+  # For CSV, set db_type to csv and optionally output_file (default: mapping.csv).
+  # By default, mapping.csv is read from the same directory as config.yaml
+  # (the project root when the pipeline is run from there).
+  # db_type: csv
+  db_type: google_sheets
+  spreadsheet_name: Transactions
+  worksheet_name: Categories
