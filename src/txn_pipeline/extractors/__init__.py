@@ -2,16 +2,20 @@ from collections.abc import Callable
 
 import pandas as pd
 
-from txn_pipeline.extractors.extractor_a import extract_transactions_a
-from txn_pipeline.extractors.extractor_b import extract_transactions_b
-from txn_pipeline.extractors.extractor_c import extract_transactions_c
-from txn_pipeline.extractors.extractor_d import extract_transactions_d
-from txn_pipeline.extractors.extractor_e import extract_transactions_e
+from txn_pipeline.extractors import (
+    extractor_a,
+    extractor_b,
+    extractor_c,
+    extractor_d,
+    extractor_e,
+    extractor_ws,
+)
 
 EXTRACTOR_REGISTRY: dict[str, Callable[[list[str]], pd.DataFrame]] = {
-    "A": extract_transactions_a,
-    "B": extract_transactions_b,
-    "C": extract_transactions_c,
-    "D": extract_transactions_d,
-    "E": extract_transactions_e,
+    "A": extractor_a.extract_transactions_a,
+    "B": extractor_b.extract_transactions_b,
+    "C": extractor_c.extract_transactions_c,
+    "D": extractor_d.extract_transactions_d,
+    "E": extractor_e.extract_transactions_e,
+    "ws": extractor_ws.extract_transactions,
 }
