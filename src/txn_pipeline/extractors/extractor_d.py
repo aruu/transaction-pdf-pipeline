@@ -11,7 +11,7 @@ from txn_pipeline.extractors.base import (
 )
 
 
-def parse_table_d(tabletext: str) -> pd.DataFrame:
+def parse_table(tabletext: str) -> pd.DataFrame:
     # Split the input text into lines - these can be treated as input into a state machine
     lines = tabletext.splitlines()
 
@@ -114,7 +114,7 @@ def parse_table_d(tabletext: str) -> pd.DataFrame:
     return pd.DataFrame(transactions)
 
 
-def process_transactions_d(
+def process_transactions(
     transactions: pd.DataFrame,
     statement_date: datetime,
 ) -> pd.DataFrame:
@@ -142,7 +142,7 @@ def process_transactions_d(
     )
 
 
-extract_transactions_d = construct_extract_transactions(
+extract_transactions = construct_extract_transactions(
     page_type_regexes={
         "Your account at a glance": PageType.SUMMARY,
         "Trans\ndate\nPost\ndate\nDescription\n": PageType.TRANSACTIONS,
@@ -150,6 +150,6 @@ extract_transactions_d = construct_extract_transactions(
     statement_date_regex=".* statement period\n.* to (.*)\n",
     statement_date_format="%B %d, %Y",
     table_regex=r"(Trans\ndate\n[\s\S]*?\.\d\d\n)(?=Total|If you find an error or irregularity)",
-    parse_table=parse_table_d,
-    process_transactions=process_transactions_d,
+    parse_table=parse_table,
+    process_transactions=process_transactions,
 )

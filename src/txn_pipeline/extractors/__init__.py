@@ -12,10 +12,10 @@ from txn_pipeline.extractors import (
 )
 
 EXTRACTOR_REGISTRY: dict[str, Callable[[list[str]], pd.DataFrame]] = {
-    "A": extractor_a.extract_transactions_a,
-    "B": extractor_b.extract_transactions_b,
-    "C": extractor_c.extract_transactions_c,
-    "D": extractor_d.extract_transactions_d,
-    "E": extractor_e.extract_transactions_e,
+    "a": extractor_a.extract_transactions,
+    "b": extractor_b.extract_transactions,
+    "c": extractor_c.extract_transactions,
+    "d": extractor_d.extract_transactions,
+    "e": extractor_e.extract_transactions,
     "ws": extractor_ws.extract_transactions,
 }

@@ -3,8 +3,8 @@ import inspect
 import pytest
 
 from txn_pipeline.extractors.extractor_d import (
-    extract_transactions_d,
-    parse_table_d,
+    extract_transactions,
+    parse_table,
 )
 
 
@@ -222,7 +222,7 @@ def make_pages(
         ),
     ],
 )
-def test_extract_transactions_d(
+def test_extract_transactions(
     statement_date: str,
     payments_body: str,
     charges_body: str,
@@ -230,7 +230,7 @@ def test_extract_transactions_d(
     expected_output: str,
 ):
     assert (
-        extract_transactions_d(
+        extract_transactions(
             make_pages(
                 statement_date,
                 payments_body,
@@ -301,9 +301,9 @@ def test_extract_transactions_d(
         ),
     ],
 )
-def test_parse_table_d_exceptions(
+def test_parse_table_exceptions(
     table_text: str,
     expected_exception_message: str,
 ):
     with pytest.raises(ValueError, match=expected_exception_message):
-        parse_table_d(table_text)
+        parse_table(table_text)

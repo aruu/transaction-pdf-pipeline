@@ -11,7 +11,7 @@ from txn_pipeline.extractors.base import (
 )
 
 
-def parse_table_b(tabletext: str) -> pd.DataFrame:
+def parse_table(tabletext: str) -> pd.DataFrame:
     lines = tabletext.splitlines()
 
     # Determine whether this is a Payments table or Purchases table
@@ -83,7 +83,7 @@ def parse_table_b(tabletext: str) -> pd.DataFrame:
     return pd.DataFrame(transactions)
 
 
-def process_transactions_b(
+def process_transactions(
     transactions: pd.DataFrame,
     statement_date: datetime,
 ) -> pd.DataFrame:
@@ -108,7 +108,7 @@ def process_transactions_b(
     )
 
 
-extract_transactions_b = construct_extract_transactions(
+extract_transactions = construct_extract_transactions(
     page_type_regexes={
         "Your account summary": PageType.SUMMARY,
         "Details of your account summary": PageType.TRANSACTIONS,
@@ -116,6 +116,6 @@ extract_transactions_b = construct_extract_transactions(
     statement_date_regex="Statement date: (.*) ",
     statement_date_format="%B %d, %Y",
     table_regex=r"(.*\nTRANSACTION\nDATE\n[\s\S]*?\n-?\d[,\d]*\.\d\d\n) ?Total",
-    parse_table=parse_table_b,
-    process_transactions=process_transactions_b,
+    parse_table=parse_table,
+    process_transactions=process_transactions,
 )

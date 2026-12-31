@@ -2,7 +2,7 @@ import inspect
 
 import pytest
 
-from txn_pipeline.extractors.extractor_a import extract_transactions_a, parse_table_a
+from txn_pipeline.extractors.extractor_a import extract_transactions, parse_table
 
 
 def make_pages(transactions_body: str) -> list[str]:
@@ -122,12 +122,12 @@ def make_pages(transactions_body: str) -> list[str]:
         ),
     ],
 )
-def test_extract_transactions_a(
+def test_extract_transactions(
     transactions_body: str,
     expected_output_body: str,
 ):
     assert (
-        extract_transactions_a(make_pages(transactions_body)).to_csv(index=False)
+        extract_transactions(make_pages(transactions_body)).to_csv(index=False)
         == expected_output_body
     )
 
@@ -205,11 +205,11 @@ def test_extract_transactions_a(
         ),
     ],
 )
-def test_extract_pages_a(
+def test_extract_pages(
     pages: list[str],
     expected_output_body: str,
 ):
-    assert extract_transactions_a(pages).to_csv(index=False) == expected_output_body
+    assert extract_transactions(pages).to_csv(index=False) == expected_output_body
 
 
 @pytest.mark.parametrize(
@@ -261,9 +261,9 @@ def test_extract_pages_a(
         ),
     ],
 )
-def test_parse_table_a_exceptions(
+def test_parse_table_exceptions(
     table_text: str,
     expected_exception_message: str,
 ):
     with pytest.raises(ValueError, match=expected_exception_message):
-        parse_table_a(table_text)
+        parse_table(table_text)

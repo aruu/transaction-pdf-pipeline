@@ -2,7 +2,7 @@ import inspect
 
 import pytest
 
-from txn_pipeline.extractors.extractor_c import extract_transactions_c
+from txn_pipeline.extractors.extractor_c import extract_transactions
 
 
 def make_pages(statement_date: str, transactions_body: str) -> list[str]:
@@ -108,13 +108,13 @@ def make_pages(statement_date: str, transactions_body: str) -> list[str]:
         ),
     ],
 )
-def test_extract_transactions_c(
+def test_extract_transactions(
     statement_date: str,
     transactions_body: str,
     expected_output_body: str,
 ):
     assert (
-        extract_transactions_c(make_pages(statement_date, transactions_body)).to_csv(
+        extract_transactions(make_pages(statement_date, transactions_body)).to_csv(
             index=False
         )
         == expected_output_body
